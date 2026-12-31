@@ -61,8 +61,9 @@ export async function append(
     } catch (err) {
       await client.query("ROLLBACK").catch(() => {}); // keep the original error if the connection died
       const code = (err as { code?: string }).code;
-      if ((code === "40001" || code === "23505") && attempt < 10) {
-        await new Promise((r) => setTimeout(r, Math.random() * 20 * attempt));
+      // Lost a race: serialization failure, deadlock (how YugabyteDB often reports it) or a taken seq.
+      if (["40001", "40P01", "23505"].includes(code ?? "") && attempt < 10) {
+        await new Promise((r) => setTimeout(r, Math.random() * 40 * attempt));
         continue;
       }
       throw err;
