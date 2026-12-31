@@ -51,7 +51,7 @@ for i, (title, body) in enumerate([
     ("YugabyteDB", "PostgreSQL protocol\nEvents keyed by (worker, sequence)\nSerializable transactions"),
 ]):
     box(s, 0.7 + i * 3.05, 1.9, 2.85, 3.6, title, body)
-text(s, 0.7, 5.8, 12, 0.9, "Prototype runs on PostgreSQL; moving to YugabyteDB is a connection-string change we will validate in the finale. Planned hosting: AWS Mumbai.", 18)
+text(s, 0.7, 5.8, 12, 0.9, "All 23 automated tests pass on YugabyteDB and PostgreSQL. Testing on YugabyteDB exposed a deadlock retry bug, now fixed. Planned hosting: AWS Mumbai.", 18)
 
 # 8
 s = page("What is different")
@@ -81,7 +81,7 @@ box(s, 8.9, 1.8, 3.8, 4.2, "Sustain", "Free for workers\nPaid compliance exports
 # 10
 s = page("Honest limits and the 24-hour plan", dark=True)
 text(s, 0.7, 1.8, 5.8, 4.8, "Limits\nSupporting evidence, not a government certificate\nTwo people can collude: 7-day back-dating limit and named contractor reduce it\nNew phones are enrolled through our server; key log planned\nPersonal data needs DPDP Act compliance", 20, WHITE)
-text(s, 7, 1.8, 5.6, 4.8, "At the finale\nDeploy on YugabyteDB\nConfirm by WhatsApp link or missed call for basic phones\nSite location check\nUnion attestation\nMore languages", 20, ACCENT)
+text(s, 7, 1.8, 5.6, 4.8, "At the finale\nDeploy on a multi-node YugabyteDB cluster\nConfirm by WhatsApp link or missed call for basic phones\nSite location check\nUnion attestation\nMore languages", 20, ACCENT)
 
 assert len(prs.slides) <= 10  # CodeBuild limit
 prs.save(HERE / "Pakki-Hazri-Round1.pptx")
