@@ -1,0 +1,11 @@
+node_modules
+.git
+.data
+.env
+.claude
+web/dist
+deck
+docs
+e2e
+tests
+test-results
