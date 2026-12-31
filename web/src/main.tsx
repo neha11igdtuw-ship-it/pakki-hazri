@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, ApiError, flush, getToken, queuedCount, registerDevice, setToken, userId } from "./api.ts";
 import { getDevice, shortKey } from "./device.ts";
-import { strings, type Lang } from "./i18n.ts";
+import { explain, savedLang, strings, type Lang } from "./i18n.ts";
 import { Worker, type WorkerData } from "./Worker.tsx";
 import { Contractor, type ContractorData } from "./Contractor.tsx";
 import { Login, Secure, Statement, Verify } from "./Pages.tsx";
+import { todayIST } from "../../shared/ledger.ts";
 import "./styles.css";
 
 const CACHE = "hazri.me";
@@ -13,17 +14,21 @@ const CACHE = "hazri.me";
 function Home() {
   const [data, setData] = useState<WorkerData | ContractorData | null>(null);
   const [signedIn, setSignedIn] = useState(!!getToken());
-  const [lang, setLang] = useState<Lang>((localStorage.getItem("hazri.lang") as Lang) ?? "hi");
+  const [lang, setLang] = useState<Lang>(savedLang());
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [offline, setOffline] = useState(false);
   const [keyId, setKeyId] = useState("");
+  const [, setToday] = useState(todayIST());
+  const version = useRef("");
+  const busy = useRef(false);
   const t = strings[lang];
 
-  const signOut = () => { setToken(null); localStorage.removeItem(CACHE); setData(null); setSignedIn(false); };
+  const signOut = () => { setToken(null); localStorage.removeItem(CACHE); setData(null); setSignedIn(false); version.current = ""; };
 
   const load = useCallback(async () => {
     const token = getToken();
     if (!token || document.hidden) return;
+    setToday(todayIST()); // redraw at midnight, so date fields move to the new day even without signal
     try {
       await registerDevice().finally(async () => setKeyId((await getDevice(userId())).keyId));
     } catch (err) {
@@ -31,13 +36,15 @@ function Home() {
       if (!(err instanceof ApiError) && !(err instanceof TypeError)) setNote({ text: (err as Error).message, bad: true });
     }
     const refused = await flush();
-    if (refused.length) setNote({ text: refused.join(". "), bad: true });
+    if (refused.length) setNote({ text: refused.map((m) => explain(m)).join(" "), bad: true });
     try {
-      const fresh = await api("/me");
+      const fresh = await api(`/me?v=${encodeURIComponent(version.current)}`);
       if (getToken() !== token) return; // someone logged out or switched account meanwhile
+      setOffline(false);
+      if (fresh.unchanged) return;
+      version.current = fresh.version;
       localStorage.setItem(CACHE, JSON.stringify(fresh));
       setData(fresh);
-      setOffline(false);
     } catch (err) {
       if (getToken() !== token) return;
       if (err instanceof ApiError && err.status === 401) return signOut();
@@ -57,14 +64,16 @@ function Home() {
   }, [load, signedIn]);
 
   const run = async (action: () => Promise<unknown>, done?: string) => {
+    if (busy.current) return; // ignore a second tap while the first is being signed
+    busy.current = true;
     try {
       const result = await action();
       const text = typeof result === "string" ? result : done;
       setNote(text ? { text } : null);
     } catch (err) {
-      setNote({ text: (err as Error).message, bad: true });
+      setNote({ text: explain((err as Error).message, lang), bad: true });
     }
-    await load();
+    await load().finally(() => (busy.current = false));
   };
 
   if (!signedIn) return <Login onDone={() => { setNote(null); setSignedIn(true); }} />;

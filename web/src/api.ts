@@ -34,6 +34,9 @@ const queue = (): Queued[] => JSON.parse(localStorage.getItem(OUTBOX) ?? "[]");
 const save = (q: Queued[]) => localStorage.setItem(OUTBOX, JSON.stringify(q));
 export const queuedCount = () => queue().filter((q) => q.userId === userId()).length;
 
+/** Entries already answered on this phone but not sent yet, so we do not ask twice. */
+export const answeredOffline = () => new Set(queue().map((q) => JSON.parse(q.body.intent).refId as string | undefined));
+
 type WithoutId<T> = T extends unknown ? Omit<T, "id"> : never;
 
 /** Register this phone's public key once per session. Safe to repeat. */

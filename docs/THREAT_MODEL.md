@@ -25,6 +25,8 @@
 
 ## Not solved
 - **False key enrolment.** A malicious server, or someone who knows the PIN, could register a new key for a person and sign *new* entries with it. The app shows each phone's key so it can be compared with an export. Next: approve a new phone from the old one, and publish a key log.
+- **Who owns a phone number.** Numbers are not verified, so a contractor could open an account in a worker's name on their own phone and sign for both sides. This is the most important gap before real use. Next: SMS code at sign-up, and flag two accounts signing from one device.
+- **A contractor who never answers.** The worker's entry stays "waiting" and does not count toward the 90 days. It still appears, dated and signed, in the statement and export.
 - **Malicious app code.** We serve the web app, so we could serve code that misuses the key. Next: a packaged app with published builds.
 - **Collusion or pressure.** Two people can agree on a lie, or a worker can be pushed to confirm. Cryptography proves who signed, not that it was true. Next: site location, union attestation.
 - **Lost phone before it is reported.** Entries signed between the loss and the PIN change look genuine. A forgotten PIN has no recovery route yet.

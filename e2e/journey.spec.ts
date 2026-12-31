@@ -63,3 +63,36 @@ test("changing the PIN after losing a phone logs the lost phone out", async ({ b
   await expect(mine.getByRole("status")).toContainText("Only this phone can sign now");
   await expect(lost.getByRole("button", { name: "Log in" })).toBeVisible({ timeout: 15_000 });
 });
+
+test("real life: answering offline, a night passing, an advance, and Hindi", async ({ browser }) => {
+  const worker = await phone(browser, "9000000002", "5678"); // PIN changed by the previous test
+  const contractor = await phone(browser, "9000000003");
+  const row = contractor.locator("details.item", { hasText: "Sunita Devi" });
+  await row.locator("summary").click();
+  await row.locator("[name=amount]").fill("20000");
+  await row.getByRole("button", { name: "Record payment" }).click();
+
+  const yes = worker.getByRole("button", { name: "Correct" });
+  await expect(yes).toBeVisible({ timeout: 15_000 });
+  await worker.context().setOffline(true);
+  await yes.click();
+  await expect(yes).toHaveCount(0); // not asked twice while waiting for signal
+  await worker.context().setOffline(false);
+  await expect(worker.getByText("Advance taken")).toBeVisible({ timeout: 15_000 });
+  await expect(worker.locator(".alert")).toHaveCount(0);
+
+  await worker.getByRole("button", { name: "हिन्दी" }).click();
+  await worker.getByRole("link", { name: "मज़दूरी विवरण" }).click();
+  await expect(worker.getByRole("heading")).toContainText("मज़दूरी विवरण");
+  await worker.route("**/api/**", (r) => r.abort());
+  await worker.reload();
+  await expect(worker.locator("table")).toBeVisible(); // still readable without signal
+
+  await contractor.clock.install();
+  await contractor.reload();
+  const date = contractor.locator("[name=date]");
+  const before = await date.inputValue();
+  await contractor.clock.fastForward("24:00:00");
+  await contractor.clock.runFor(6000);
+  await expect(date).not.toHaveValue(before);
+});

@@ -111,6 +111,26 @@ test("concurrent writes keep one unbroken chain", async () => {
   assert.equal((await call("w", "/me")).data.intact, true);
 });
 
+test("a whole crew can be written at once without unrelated workers colliding", async () => {
+  const { code } = (await call("c", "/sites", { name: "Crew site" })).data;
+  const crew = await Promise.all(Array.from({ length: 12 }, async (_, n) => {
+    const who = `crew${n}`;
+    tokens[who] = (await call(null, "/register", { name: who, phone: String(9400000000 + n), pin: "4321", role: "worker" })).data.token;
+    await call(who, "/sites/join", { code });
+    const me = (await call(who, "/me")).data;
+    return { workerId: me.user.id, siteId: me.sites[0].id };
+  }));
+  const writes = crew.flatMap((w) => [1, 2, 3, 4].map((d) => post("c", { ...day(d), ...w })));
+  assert.deepEqual([...new Set((await Promise.all(writes)).map((r) => r.status))], [200]);
+});
+
+test("polling is answered cheaply until something changes", async () => {
+  const { version } = (await call("w", "/me")).data;
+  assert.deepEqual((await call("w", `/me?v=${version}`)).data, { unchanged: true });
+  await post("w", day(7));
+  assert.notEqual((await call("w", `/me?v=${version}`)).data.version, version);
+});
+
 test("a certificate verifies, then fails after the database is edited", async () => {
   const cert = (await call("w", "/certificates", {})).data;
   const good = (await call(null, `/verify/${cert.id}`)).data;

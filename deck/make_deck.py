@@ -32,7 +32,7 @@ text(s, 0.7, 5.8, 12, 0.8, "Why would a contractor use it? A free attendance reg
 
 # 5
 s = page("Working prototype: one tap crosses 90 days")
-text(s, 0.7, 1.8, 4.6, 4.5, "Built and running:\nHindi and English worker app\nContractor crew attendance\nBoth-side confirmation\nOffline queue with safe retry\nRead-aloud balance\nPrintable wage statement\n\n(Demo data)", 20)
+text(s, 0.7, 1.8, 4.6, 4.5, "Built and running:\nHindi and English worker app\nContractor crew attendance\nBoth-side confirmation\nOffline queue with safe retry\nRead-aloud balance\nPrintable wage statement\n\nCode: github.com/neha11igdtuw-ship-it/pakki-hazri\n(Demo data)", 20)
 shot(s, "before.jpg", 5.9, 1.55, 4.9, "Before: 89 / 90")
 shot(s, "after.jpg", 9.3, 1.55, 4.9, "After one confirm: 90 / 90")
 
@@ -48,10 +48,10 @@ for i, (title, body) in enumerate([
     ("Phone (PWA)", "React + TypeScript\nService worker\nOffline outbox\nHindi speech"),
     ("API", "Node + Express\nzod validation\nRole checks\nIdempotent writes"),
     ("Integrity", "Event-sourced ledger\nPhone-held signing keys\nHash chain per worker"),
-    ("YugabyteDB", "PostgreSQL protocol\nEvents keyed by (worker, sequence)\nSerializable transactions"),
+    ("YugabyteDB", "PostgreSQL protocol\nEvents keyed by (worker, sequence)\nLocks one worker, never the whole table"),
 ]):
     box(s, 0.7 + i * 3.05, 1.9, 2.85, 3.6, title, body)
-text(s, 0.7, 5.8, 12, 0.9, "All 23 automated tests pass on YugabyteDB and PostgreSQL. Testing on YugabyteDB exposed a deadlock retry bug, now fixed. Planned hosting: AWS Mumbai.", 18)
+text(s, 0.7, 5.8, 12, 0.9, "All API tests pass on YugabyteDB and PostgreSQL, including 48 simultaneous entries for one crew. Planned hosting: AWS Mumbai.", 18)
 
 # 8
 s = page("What is different")
@@ -80,7 +80,7 @@ box(s, 8.9, 1.8, 3.8, 4.2, "Sustain", "Free for workers\nPaid compliance exports
 
 # 10
 s = page("Honest limits and the 24-hour plan", dark=True)
-text(s, 0.7, 1.8, 5.8, 4.8, "Limits\nSupporting evidence, not a government certificate\nTwo people can collude: 7-day back-dating limit and named contractor reduce it\nNew phones are enrolled through our server; key log planned\nPersonal data needs DPDP Act compliance", 20, WHITE)
+text(s, 0.7, 1.8, 5.8, 4.8, "Limits\nSupporting evidence, not a government certificate\nTwo people can collude: 7-day back-dating limit and named contractor reduce it\nPhone numbers are not verified yet: SMS codes come first\nPersonal data needs DPDP Act compliance", 20, WHITE)
 text(s, 7, 1.8, 5.6, 4.8, "At the finale\nDeploy on a multi-node YugabyteDB cluster\nConfirm by WhatsApp link or missed call for basic phones\nSite location check\nUnion attestation\nMore languages", 20, ACCENT)
 
 assert len(prs.slides) <= 10  # CodeBuild limit

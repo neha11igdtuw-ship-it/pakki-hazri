@@ -46,3 +46,4 @@ a.button:not(.ghost) { color: white; }
 table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 5px 4px; }
 @media print { .noprint { display: none; } body { background: white; } .card { border: 0; } }
+.scroll { overflow-x: auto; }

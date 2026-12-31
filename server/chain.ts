@@ -29,7 +29,9 @@ export class Rejected extends Error {
 
 /**
  * Append one event. `build` sees the current history and returns the new event or throws.
- * Serializable + retry means two concurrent writers cannot both pass the same rule check.
+ * Every rule concerns one worker, so locking that worker's row is enough: writers to the same ledger
+ * queue up and different workers never block each other. (SERIALIZABLE made unrelated workers conflict.)
+ * The (worker_id, seq) key and the retry below stay as a safety net.
  * A repeated clientId (offline retry) is a no-op.
  */
 export async function append(
@@ -43,7 +45,8 @@ export async function append(
   for (let attempt = 1; ; attempt++) {
     const client = await pool.connect();
     try {
-      await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
+      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
+      await client.query("SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE", [workerId]);
       const seen = await client.query("SELECT intent FROM events WHERE actor_id = $1 AND client_id = $2", [actor.id, clientId]);
       if (seen.rowCount && seen.rows[0].intent !== signed.intent) throw new Rejected("Duplicate entry", 409);
       if (!seen.rowCount) {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { api, setToken } from "./api.ts";
-import { rupees, strings, type Lang } from "./i18n.ts";
+import { api, ApiError, setToken } from "./api.ts";
+import { explain, rupees, savedLang, strings, type Lang } from "./i18n.ts";
 import type { WorkerData } from "./Worker.tsx";
 
 export function Login({ onDone }: { onDone: () => void }) {
@@ -13,7 +13,7 @@ export function Login({ onDone }: { onDone: () => void }) {
       setToken((await api(isNew ? "/register" : "/login", body)).token);
       onDone();
     } catch (err) {
-      setError((err as Error).message);
+      setError(explain((err as Error).message));
     }
   };
   return (
@@ -88,26 +88,35 @@ export function Verify({ id }: { id: string }) {
 }
 
 export function Statement() {
+  const t = strings[savedLang()];
   const [d, setD] = useState<WorkerData | null>(null);
+  const [offline, setOffline] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => { api<WorkerData>("/me").then(setD, (e) => setError(e.message)); }, []);
-  if (!d) return <main><p className={error ? "alert" : ""}>{error || "Loading…"}</p></main>;
+  useEffect(() => {
+    api<WorkerData>("/me").then(setD, (e) => {
+      const saved = localStorage.getItem("hazri.me"); // the copy the home screen keeps
+      if (!(e instanceof ApiError) && saved) { setD(JSON.parse(saved)); setOffline(true); } else setError(explain(e.message));
+    });
+  }, []);
+  if (!d) return <main><p className={error ? "alert" : ""}>{error || "…"}</p></main>;
+  if (!d.summary) return <main><p className="alert">Workers only</p></main>;
   const rows = [
-    ...d.work.map((w) => ({ date: w.date, what: `Work at ${w.siteName} (${w.dayFraction} day)`, who: w.contractorName, amount: rupees(w.wagePaise * w.dayFraction), status: w.status })),
-    ...d.payments.map((p) => ({ date: p.date, what: `Received (${p.method})`, who: p.contractorName, amount: "- " + rupees(p.amountPaise), status: p.status })),
+    ...d.work.map((w) => ({ date: w.date, what: `${t.workAt} · ${w.siteName} (${w.dayFraction === 1 ? t.full : t.half})`, who: w.contractorName, amount: rupees(w.wagePaise * w.dayFraction), status: t[w.status] })),
+    ...d.payments.map((p) => ({ date: p.date, what: `${t.receivedBy} (${p.method})`, who: p.contractorName, amount: "- " + rupees(p.amountPaise), status: t[p.status] })),
   ].sort((a, b) => a.date.localeCompare(b.date));
   return (
     <main className="wide-page">
       <section className="card">
-        <h1>Wage statement: {d.user.name}</h1>
-        {!d.intact && <p className="alert">Integrity check failed. Some records were changed.</p>}
-        <p>Earned {rupees(d.summary.earnedPaise)} · Received {rupees(d.summary.paidPaise)} · <b>Due {rupees(d.summary.duePaise)}</b></p>
-        <p className="muted">Totals count only entries confirmed by both sides.</p>
-        <table>
-          <thead><tr><th>Date</th><th>Entry</th><th>Contractor</th><th>Amount</th><th>Status</th></tr></thead>
+        <h1>{t.statementFor}: {d.user.name}</h1>
+        {offline && <p className="alert">{t.offline}</p>}
+        {!d.intact && <p className="alert">{t.broken}</p>}
+        <p>{t.earned} {rupees(d.summary.earnedPaise)} · {t.paid} {rupees(d.summary.paidPaise)} · <b>{d.summary.duePaise < 0 ? t.advance : t.due} {rupees(Math.abs(d.summary.duePaise))}</b></p>
+        <p className="muted">{t.totalsNote}</p>
+        <div className="scroll"><table>
+          <thead><tr><th>{t.date}</th><th>{t.work}</th><th>{t.contractor}</th><th>₹</th><th>{t.status}</th></tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}><td>{r.date}</td><td>{r.what}</td><td>{r.who}</td><td>{r.amount}</td><td>{r.status}</td></tr>)}</tbody>
-        </table>
-        <div className="row noprint"><button onClick={() => print()}>Print / save PDF</button><a className="button ghost" href="/">Back</a></div>
+        </table></div>
+        <div className="row noprint"><button onClick={() => print()}>{t.print}</button><a className="button ghost" href="/">{t.back}</a></div>
       </section>
     </main>
   );

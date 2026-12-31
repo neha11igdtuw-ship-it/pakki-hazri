@@ -164,12 +164,19 @@ export function createApp() {
 
   api.get("/me", handle(async (req, res) => {
     const u = req.user;
+    // Phones poll this. Answer "unchanged" cheaply instead of resending and re-verifying everything.
+    const v = (await pool.query(
+      `WITH mine AS (SELECT m.worker_id, m.site_id FROM memberships m JOIN sites s ON s.id = m.site_id WHERE m.worker_id = $1 OR s.contractor_id = $1)
+       SELECT (SELECT count(*) FROM events WHERE worker_id = $1 OR worker_id IN (SELECT worker_id FROM mine)) AS events,
+              (SELECT count(*) FROM mine) AS members, (SELECT count(*) FROM sites WHERE contractor_id = $1) AS sites`, [u.id])).rows[0];
+    const version = `${u.id}.${todayIST()}.${v.events}.${v.members}.${v.sites}`;
+    if (req.query.v === version) return res.json({ unchanged: true });
     if (u.role === "worker") {
       const chain = await loadChain(u.id);
       const sites = (await pool.query(
         `SELECT s.id, s.name, s.contractor_id AS "contractorId", c.name AS "contractorName" FROM memberships m
            JOIN sites s ON s.id = m.site_id JOIN users c ON c.id = s.contractor_id WHERE m.worker_id = $1 ORDER BY s.name`, [u.id])).rows;
-      return res.json({ user: u, sites, summary: summarize(chain), ...fold(chain), intents: Object.fromEntries(intentsOf(chain)), intact: (await checkChain(u.id, chain)).ok });
+      return res.json({ version, user: u, sites, summary: summarize(chain), ...fold(chain), intents: Object.fromEntries(intentsOf(chain)), intact: (await checkChain(u.id, chain)).ok });
     }
     const sites = (await pool.query("SELECT id, name, code FROM sites WHERE contractor_id = $1 ORDER BY name", [u.id])).rows;
     const members = await workersOf(u.id);
@@ -184,7 +191,7 @@ export function createApp() {
       const paid = p.filter((x) => x.status === "confirmed").reduce((s, x) => s + x.amountPaise, 0);
       return { id, name: mine[0].name, siteIds: mine.map((m) => m.siteId), work: w, payments: p, intents: Object.fromEntries([...w, ...p].map((x) => [x.id, intents.get(x.id)])), duePaise: earned - paid };
     }));
-    res.json({ user: u, sites, workers });
+    res.json({ version, user: u, sites, workers });
   }));
 
   api.post("/sites", handle(async (req, res) => {

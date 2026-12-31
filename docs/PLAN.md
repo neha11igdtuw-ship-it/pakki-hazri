@@ -24,7 +24,7 @@ Worker (primary, Hindi first), contractor, verifier (welfare board officer, unio
 |---|---|---|
 | Web | React, TypeScript, Vite, PWA | works on a cheap Android phone, offline outbox |
 | API | Node, Express, zod | small and quick to change during a 24h finale |
-| DB | YugabyteDB (PostgreSQL wire) | event sponsor; `(worker_id, seq)` key shards by worker; serialisable writes |
+| DB | YugabyteDB (PostgreSQL wire) | event sponsor; `(worker_id, seq)` key shards by worker; one short lock per worker, so ledgers never block each other |
 | Integrity | phone-held ECDSA keys, SHA-256 chain, Ed25519 server signature | verifiable without a blockchain |
 | Hosting (later) | AWS ap-south-1 | data stays in India |
 

@@ -65,7 +65,7 @@ shot(s, "forged.jpg", 9.4, 1.55, 4.9, "After the forgery")
 
 # 7
 s = page("Working prototype")
-text(s, 0.7, 1.75, 5.0, 4.8, "Hindi and English worker app\nContractor crew attendance\nOffline queue of signed entries\n90-day meter and wage statement\nQR certificate\nOffline ledger verifier\n\n23 API tests and 2 browser tests passing\n\n(Demo data)", 20)
+text(s, 0.7, 1.75, 5.0, 4.8, "Hindi and English worker app\nContractor crew attendance\nOffline queue of signed entries\n90-day meter and wage statement\nQR certificate\nOffline ledger verifier\n\n25 automated and 3 browser tests passing\nCode: github.com/neha11igdtuw-ship-it/pakki-hazri\n(Demo data)", 20)
 shot(s, "before.jpg", 6.1, 1.55, 4.9, "89 of 90 days")
 shot(s, "after.jpg", 9.4, 1.55, 4.9, "One confirmation later")
 
@@ -94,8 +94,8 @@ text(s, 0.7, 6.2, 12, 0.7, "The same core fits farm labour, domestic work and gi
 
 # 11
 s = page("Honest limits and 36-hour plan", dark=True)
-text(s, 0.7, 1.75, 5.9, 5, "What we do not solve yet\nOur server enrols new phones, so a false key is possible\nTwo people can agree on a lie: signatures prove who, not truth\nA lost phone can sign until its owner reports it\nThe certificate is evidence, not a government document", 20, WHITE)
-text(s, 7, 1.75, 5.6, 5, "At the finale\nApprove a new phone from the old one\nPublic log of keys and daily chain heads\nPIN recovery by SMS\nHTTPS deployment on real phones\nInvite judges to attack it", 20, ACCENT)
+text(s, 0.7, 1.75, 5.9, 5, "What we do not solve yet\nPhone numbers are not verified yet, so a false account or key is possible\nTwo people can agree on a lie: signatures prove who, not truth\nA lost phone can sign until its owner reports it\nThe certificate is evidence, not a government document", 20, WHITE)
+text(s, 7, 1.75, 5.6, 5, "At the finale\nSMS code at sign-up; approve new phones from the old one\nPublic log of keys and daily chain heads\nPIN recovery by SMS\nHTTPS deployment on real phones\nInvite judges to attack it", 20, ACCENT)
 
 # 12
 s = page("Disclosure")
